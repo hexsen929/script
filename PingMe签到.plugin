@@ -1,0 +1,32 @@
+#!name = PingMe&WeTalk签到
+#!desc = PingMe 和 WeTalk 自动签到模块，支持手动控制 token/Cookie 获取。获取成功后请立即关闭对应获取开关。
+#!author = 怎么肥事[https://t.me/Nzmgs] luckyday[https://t.me/blessedday_bot]
+#!tag = 签到, Cookie管理, PingMe, WeTalk
+#!icon = https://raw.githubusercontent.com/axhani/icon/refs/heads/main/pingme&wetalk.png
+#!date = 2026-11-30
+
+# Loon / Egern 通用：采用 Loon 经典插件语法，Loon 原生加载，Egern 自动转换。
+# 脚本为「怎么肥事」的 Loon 版，只用到两端通用的 $httpClient / $persistentStore / $notification。
+# 原脚本仓库 3183339668/Egern 已删除；现指向第三方镜像 ez2k/Egern，并锁定到已核对内容的提交，避免脚本被悄悄替换。
+
+[Argument]
+PM-Task = switch, true, tag = ✅ PingMe签到任务, desc = 开启或关闭 PingMe 定时签到
+WT-Task = switch, true, tag = ✅ WeTalk签到任务, desc = 开启或关闭 WeTalk 定时签到
+PM-Capture = switch, false, tag = 🔑 PingMe token获取, desc = 打开后访问 PingMe App 的“我的”页面获取 token，成功后请立即关闭
+WT-Capture = switch, false, tag = 🔑 WeTalk token获取, desc = 打开后访问 WeTalk App 的“我的”页面获取 token，成功后请立即关闭
+
+[MitM]
+hostname = api.pingmeapp.net, api.wetalkapp.com
+
+[Script]
+# PingMe token 获取：受 PM-Capture 开关控制，默认关闭
+http-request ^https:\/\/api\.pingmeapp\.net\/app\/queryBalanceAndBonus script-path = https://raw.githubusercontent.com/ez2k/Egern/7d26e5598b28bea155a2a94df82c22f029efb152/pingme.js, requires-body = false, timeout = 300, tag = [PingMe]获取token, enable = {PM-Capture}
+
+# WeTalk token 获取：受 WT-Capture 开关控制，默认关闭
+http-request ^https:\/\/api\.wetalkapp\.com\/app\/queryBalanceAndBonus script-path = https://raw.githubusercontent.com/ez2k/Egern/7d26e5598b28bea155a2a94df82c22f029efb152/wetalk.js, requires-body = false, timeout = 300, tag = [WeTalk]获取token, enable = {WT-Capture}
+
+# PingMe 定时签到：受 PM-Task 开关控制
+cron "0 8,20 * * *" script-path = https://raw.githubusercontent.com/ez2k/Egern/7d26e5598b28bea155a2a94df82c22f029efb152/pingme.js, timeout = 600, tag = [PingMe]自动签到, enable = {PM-Task}
+
+# WeTalk 定时签到：受 WT-Task 开关控制
+cron "30 8,20 * * *" script-path = https://raw.githubusercontent.com/ez2k/Egern/7d26e5598b28bea155a2a94df82c22f029efb152/wetalk.js, timeout = 600, tag = [WeTalk]自动签到, enable = {WT-Task}
