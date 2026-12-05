@@ -7,7 +7,8 @@
  * 登录即触发站点签到，随后查询额度及当天签到日志；无需 MITM。
  * Loon 3.5.1 (983)+：导入 AgentRouter.plugin，在参数页填写账号。
  * Egern：导入 AgentRouter.yaml，使用生成的 agentrouter_checkin.egern.js。
- * 单账号：AGENTROUTER_ACCOUNT = 邮箱#密码（只按第一个 # 分隔）。
+ * 推荐：在账号 1～5 的账号、密码输入框分别填写，空的账号组会跳过。
+ * 兼容单账号：AGENTROUTER_ACCOUNT = 邮箱#密码（只按第一个 # 分隔）。
  * 多账号：AGENTROUTER_ACCOUNTS = [{"name":"账号1","email":"user@example.com","password":"密码"}]
  * 配置优先级：插件参数/ctx.env > 原有持久化配置 > CONFIG。
  * 不要把个人账号密码提交到公开仓库。
@@ -227,7 +228,25 @@ async function runAgentRouter(adapter) {
     return accounts;
   }
 
+  function collectFormAccounts() {
+    const accounts = [];
+    for (let index = 1; index <= 5; index += 1) {
+      const rawUsername = supplied["AGENTROUTER_USERNAME_" + index];
+      const password = supplied["AGENTROUTER_PASSWORD_" + index];
+      if (!hasValue(rawUsername) && !hasValue(password)) continue;
+      const username = trimString(rawUsername);
+      if (!username || typeof password !== "string" || !password.length) {
+        throw new Error("账号 " + index + " 的账号和密码需要同时填写；不用时请将两项都清空");
+      }
+      accounts.push({ name: "账号" + index, email: username, password: password });
+    }
+    return accounts;
+  }
+
   function collectAccounts() {
+    // 分开的账号、密码表单优先；密码不经分隔符或 JSON 解析。
+    const formAccounts = collectFormAccounts();
+    if (formAccounts.length) return formAccounts;
     // 显式提供的账号整体优先，避免旧 BoxJS 多账号覆盖插件的新单账号。
     if (hasValue(supplied.AGENTROUTER_ACCOUNTS)) {
       const accounts = parseAccountArray(supplied.AGENTROUTER_ACCOUNTS, "插件多账号");
@@ -273,8 +292,7 @@ async function runAgentRouter(adapter) {
     }
 
     log(
-      "未检测到有效配置：请填写 CONFIG.account / CONFIG.accounts，" +
-        "或写入 AGENTROUTER_ACCOUNT / AGENTROUTER_ACCOUNTS"
+      "未检测到有效配置：请在插件设置中填写账号 1～5 的账号、密码；也兼容旧账号配置"
     );
     return [];
   }
@@ -291,7 +309,8 @@ async function runAgentRouter(adapter) {
     }
     return {
       baseUrl: baseUrl,
-      policy: storedPolicy || trimString(CONFIG.policy),
+      // Loon 使用插件规则的 PROXY 映射，旧持久化策略不能覆盖原生选择器。
+      policy: adapter.usePluginPolicy ? "" : storedPolicy || trimString(CONFIG.policy),
       timeoutSeconds: Number.isFinite(timeout) && timeout > 0 ? Math.min(timeout, 60) : 20,
       verifyLog: parseBoolean(storedVerifyLog, CONFIG.verifyLog !== false),
     };
@@ -997,4 +1016,7 @@ async function runAgentRouter(adapter) {
 }
 
 // CLIENT ENTRY: Egern bundle replaces this entry with its native ctx adapter.
-runAgentRouter({ config: typeof $argument === "undefined" ? {} : $argument });
+runAgentRouter({
+  config: typeof $argument === "undefined" ? {} : $argument,
+  usePluginPolicy: typeof $loon !== "undefined",
+});

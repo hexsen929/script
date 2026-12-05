@@ -1,5 +1,5 @@
 name: AgentRouter 自动签到
-description: 登录触发签到，查询额度并核验当天签到日志；在模块设置中填写账号，无需 MITM。
+description: 账号与密码分开填写，支持 5 组账号；登录触发签到并核验当天日志，无需 MITM。
 author: ddgksf2013, hexsen929
 homepage: https://github.com/hexsen929/script
 manual: https://github.com/hexsen929/script/blob/main/AgentRouter.md
@@ -9,12 +9,42 @@ compat_arguments:
 compat_arguments_desc: 'CRON：执行时间，默认每天本地时间 09:00。'
 
 env_schema:
+  AGENTROUTER_USERNAME_1:
+    name: 账号 1 · 账号
+    description: 填写邮箱或登录账号。
+  AGENTROUTER_PASSWORD_1:
+    name: 账号 1 · 密码
+    description: 直接粘贴原始密码，无需添加引号或转义。
+  AGENTROUTER_USERNAME_2:
+    name: 账号 2 · 账号
+    description: 可选；不使用时账号和密码都留空。
+  AGENTROUTER_PASSWORD_2:
+    name: 账号 2 · 密码
+    description: 直接粘贴原始密码。
+  AGENTROUTER_USERNAME_3:
+    name: 账号 3 · 账号
+    description: 可选；不使用时账号和密码都留空。
+  AGENTROUTER_PASSWORD_3:
+    name: 账号 3 · 密码
+    description: 直接粘贴原始密码。
+  AGENTROUTER_USERNAME_4:
+    name: 账号 4 · 账号
+    description: 可选；不使用时账号和密码都留空。
+  AGENTROUTER_PASSWORD_4:
+    name: 账号 4 · 密码
+    description: 直接粘贴原始密码。
+  AGENTROUTER_USERNAME_5:
+    name: 账号 5 · 账号
+    description: 可选；不使用时账号和密码都留空。
+  AGENTROUTER_PASSWORD_5:
+    name: 账号 5 · 密码
+    description: 直接粘贴原始密码。
   AGENTROUTER_ACCOUNT:
-    name: 单账号
-    description: '填写邮箱#密码；密码中的后续 # 原样保留。'
+    name: 兼容 · 旧单账号
+    description: '保留原邮箱#密码配置；填写账号 1～5 后此项不生效。'
   AGENTROUTER_ACCOUNTS:
-    name: 多账号 JSON
-    description: 可选；填写对象数组，格式见使用说明；填写后优先于单账号。
+    name: 高级 · JSON 多账号
+    description: 超过 5 个账号时使用；需清空上方 5 组账号；格式见使用说明。
   AGENTROUTER_BASE_URL:
     name: 站点地址
     description: HTTPS 根地址。
@@ -38,6 +68,6 @@ scriptings:
   - schedule:
       name: AgentRouter 自动签到
       cron: '{{{CRON}}}'
-      script_url: https://raw.githubusercontent.com/hexsen929/script/main/agentrouter_checkin.egern.js
+      script_url: https://raw.githubusercontent.com/hexsen929/script/main/agentrouter_checkin.egern.js?v=20261205-2
       timeout: 600
       update_interval: 86400

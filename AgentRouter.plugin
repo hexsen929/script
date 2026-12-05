@@ -1,5 +1,5 @@
 #!name = AgentRouter 自动签到
-#!desc = 使用账号密码登录触发签到，查询额度并核验当天签到日志。无需 MITM；在插件参数中填写账号后运行。
+#!desc = 账号与密码分开填写，支持 5 组账号；在插件的“代理指向的策略”中直接选择可用策略。无需 MITM。
 #!author = ddgksf2013, hexsen929
 #!homepage = https://github.com/hexsen929/script/blob/main/AgentRouter.md
 #!loon_version = 3.5.1(983)
@@ -7,15 +7,28 @@
 #!tag = 签到, AgentRouter
 
 [Argument]
-AGENTROUTER_ACCOUNT = input,"",tag=单账号,desc=填写邮箱#密码；密码中的后续 # 原样保留
-AGENTROUTER_ACCOUNTS = input,"",tag=多账号 JSON,desc=可选；填写对象数组；格式见使用说明；填写后优先于单账号
-AGENTROUTER_BASE_URL = input,"https://agentrouter.org",tag=站点地址,desc=HTTPS 根地址
-AGENTROUTER_POLICY = input,"",tag=请求策略,desc=可选；节点或策略组名称；留空按当前分流规则
-AGENTROUTER_TIMEOUT = input,20,type=number,tag=单次请求超时,desc=单位秒；最大 60 秒
-AGENTROUTER_VERIFY_LOG = switch,true,tag=核验签到日志,desc=建议开启；没有当天签到记录会提示待确认
+AGENTROUTER_USERNAME_1 = input,"",tag=账号 1 · 账号,desc=填写邮箱或登录账号
+AGENTROUTER_PASSWORD_1 = input,"",tag=账号 1 · 密码,desc=直接粘贴原始密码；无需添加引号或转义
+AGENTROUTER_USERNAME_2 = input,"",tag=账号 2 · 账号,desc=可选；不使用时账号和密码都留空
+AGENTROUTER_PASSWORD_2 = input,"",tag=账号 2 · 密码,desc=直接粘贴原始密码
+AGENTROUTER_USERNAME_3 = input,"",tag=账号 3 · 账号,desc=可选；不使用时账号和密码都留空
+AGENTROUTER_PASSWORD_3 = input,"",tag=账号 3 · 密码,desc=直接粘贴原始密码
+AGENTROUTER_USERNAME_4 = input,"",tag=账号 4 · 账号,desc=可选；不使用时账号和密码都留空
+AGENTROUTER_PASSWORD_4 = input,"",tag=账号 4 · 密码,desc=直接粘贴原始密码
+AGENTROUTER_USERNAME_5 = input,"",tag=账号 5 · 账号,desc=可选；不使用时账号和密码都留空
+AGENTROUTER_PASSWORD_5 = input,"",tag=账号 5 · 密码,desc=直接粘贴原始密码
 CRON = input,"0 9 * * *",tag=执行时间,desc=默认每天本地时间 09:00
 TASK_ENABLED = switch,true,tag=定时签到,desc=关闭后仍可在脚本列表手动执行
+AGENTROUTER_TIMEOUT = input,20,type=number,tag=单次请求超时,desc=单位秒；最大 60 秒
+AGENTROUTER_VERIFY_LOG = switch,true,tag=核验签到日志,desc=建议开启；没有当天签到记录会提示待确认
+AGENTROUTER_BASE_URL = input,"https://agentrouter.org",tag=高级 · 站点地址,desc=HTTPS 根地址；自定义域名需单独配置分流
+AGENTROUTER_ACCOUNT = input,"",tag=兼容 · 旧单账号,desc=保留原邮箱#密码配置；填写账号 1～5 后此项不生效
+AGENTROUTER_ACCOUNTS = input,"",tag=高级 · JSON 多账号,desc=超过 5 个账号时使用；需清空上方 5 组账号；格式见使用说明
+
+[Rule]
+# PROXY 映射到插件设置页选择的策略；脚本请求不再通过 node 参数覆盖它。
+DOMAIN,agentrouter.org,PROXY
 
 [Script]
-cron ${CRON} then script("https://raw.githubusercontent.com/hexsen929/script/main/agentrouter_checkin.js", {${AGENTROUTER_ACCOUNT}, ${AGENTROUTER_ACCOUNTS}, ${AGENTROUTER_BASE_URL}, ${AGENTROUTER_POLICY}, ${AGENTROUTER_TIMEOUT}, ${AGENTROUTER_VERIFY_LOG}}) with enable=${TASK_ENABLED}, timeout=600, tag="AgentRouter 自动签到"
-generic then script("https://raw.githubusercontent.com/hexsen929/script/main/agentrouter_checkin.js", {${AGENTROUTER_ACCOUNT}, ${AGENTROUTER_ACCOUNTS}, ${AGENTROUTER_BASE_URL}, ${AGENTROUTER_POLICY}, ${AGENTROUTER_TIMEOUT}, ${AGENTROUTER_VERIFY_LOG}}) with timeout=600, tag="AgentRouter 手动签到"
+cron ${CRON} then script("https://raw.githubusercontent.com/hexsen929/script/main/agentrouter_checkin.js?v=20261205-2", {${AGENTROUTER_USERNAME_1}, ${AGENTROUTER_PASSWORD_1}, ${AGENTROUTER_USERNAME_2}, ${AGENTROUTER_PASSWORD_2}, ${AGENTROUTER_USERNAME_3}, ${AGENTROUTER_PASSWORD_3}, ${AGENTROUTER_USERNAME_4}, ${AGENTROUTER_PASSWORD_4}, ${AGENTROUTER_USERNAME_5}, ${AGENTROUTER_PASSWORD_5}, ${AGENTROUTER_ACCOUNT}, ${AGENTROUTER_ACCOUNTS}, ${AGENTROUTER_BASE_URL}, ${AGENTROUTER_TIMEOUT}, ${AGENTROUTER_VERIFY_LOG}}) with enable=${TASK_ENABLED}, timeout=600, tag="AgentRouter 自动签到"
+generic then script("https://raw.githubusercontent.com/hexsen929/script/main/agentrouter_checkin.js?v=20261205-2", {${AGENTROUTER_USERNAME_1}, ${AGENTROUTER_PASSWORD_1}, ${AGENTROUTER_USERNAME_2}, ${AGENTROUTER_PASSWORD_2}, ${AGENTROUTER_USERNAME_3}, ${AGENTROUTER_PASSWORD_3}, ${AGENTROUTER_USERNAME_4}, ${AGENTROUTER_PASSWORD_4}, ${AGENTROUTER_USERNAME_5}, ${AGENTROUTER_PASSWORD_5}, ${AGENTROUTER_ACCOUNT}, ${AGENTROUTER_ACCOUNTS}, ${AGENTROUTER_BASE_URL}, ${AGENTROUTER_TIMEOUT}, ${AGENTROUTER_VERIFY_LOG}}) with timeout=600, tag="AgentRouter 手动签到"

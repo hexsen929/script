@@ -70,13 +70,13 @@ async function loon(config = account, respond = responder(), persistent = {}, op
   return { calls, notification: notifications[0], logs: logs.join('\n') };
 }
 
-test('Loon plugin object reaches HTTP, preserves password, uses milliseconds and verifies quota/log', async () => {
+test('Loon HTTP preserves password, uses milliseconds and leaves routing to plugin rules', async () => {
   const result = await loon({ ...account, AGENTROUTER_POLICY: 'My Group', AGENTROUTER_TIMEOUT: 12 });
   assert.equal(result.calls.length, 3);
   assert.deepEqual(JSON.parse(result.calls[0].body), { username: 'test-user', password: ' secret,#=pass ' });
   for (const request of result.calls) {
     assert.equal(request.timeout, 12000);
-    assert.equal(request.node, 'My Group');
+    assert.equal(request.node, undefined);
     assert.equal(request['auto-cookie'], false);
     assert.equal(request['auto-redirect'], false);
     assert.equal(request.insecure, false);
@@ -86,6 +86,64 @@ test('Loon plugin object reaches HTTP, preserves password, uses milliseconds and
   assert.match(result.notification.body, /\$10\.00.*\$2\.00.*\$12\.00/);
   assert.ok(!result.logs.includes('secret,#=pass'));
 });
+
+test('Loon ignores a persistent text policy so it cannot override the native picker', async () => {
+  const result = await loon(account, responder(), { AGENTROUTER_POLICY: 'Stale Group' });
+  for (const request of result.calls) assert.equal(request.node, undefined);
+});
+
+test('the shipped Loon form passes all five account/password pairs to both script entries', async () => {
+  const plugin = readFileSync(new URL('AgentRouter.plugin', root), 'utf8');
+  assert.match(plugin, /^DOMAIN,agentrouter\.org,PROXY$/m);
+  assert.doesNotMatch(plugin, /^AGENTROUTER_POLICY\s*=/m);
+  const declarations = new Set([...plugin.matchAll(/^(AGENTROUTER_\w+)\s*=/gm)].map((m) => m[1]));
+  const scriptLines = plugin.split('\n').filter((line) => /^(cron |generic )/.test(line));
+  assert.equal(scriptLines.length, 2);
+  for (const line of scriptLines) {
+    const argumentList = line.match(/, \{(.+)\}\)/)[1];
+    const keys = [...argumentList.matchAll(/\$\{(\w+)\}/g)].map((m) => m[1]);
+    assert.equal(new Set(keys).size, keys.length);
+    for (const key of keys) assert.ok(declarations.has(key), 'Undeclared plugin parameter: ' + key);
+    for (let index = 1; index <= 5; index++) {
+      assert.ok(keys.includes('AGENTROUTER_USERNAME_' + index));
+      assert.ok(keys.includes('AGENTROUTER_PASSWORD_' + index));
+    }
+    const supplied = Object.fromEntries(keys.map((key) => [key, '']));
+    supplied.AGENTROUTER_USERNAME_1 = '  user#one  ';
+    supplied.AGENTROUTER_PASSWORD_1 = ' #,&=+"\\{}中文 ';
+    supplied.AGENTROUTER_USERNAME_5 = 'fifth';
+    supplied.AGENTROUTER_PASSWORD_5 = 'fifth-pass';
+    const result = await loon(supplied);
+    const logins = result.calls.filter((request) => request.method === 'POST');
+    assert.equal(logins.length, 2);
+    assert.deepEqual(JSON.parse(logins[0].body), { username: 'user#one', password: supplied.AGENTROUTER_PASSWORD_1 });
+    assert.equal(JSON.parse(logins[1].body).username, 'fifth');
+    assert.match(result.notification.body, /账号1/);
+    assert.match(result.notification.body, /账号5/);
+  }
+});
+
+test('separate account fields override legacy JSON, legacy single account and persistent accounts', async () => {
+  const result = await loon({
+    AGENTROUTER_USERNAME_2: 'new-user', AGENTROUTER_PASSWORD_2: 'new-pass',
+    AGENTROUTER_ACCOUNTS: 'invalid-legacy-json', AGENTROUTER_ACCOUNT: 'old#old-pass',
+  }, responder(), { AGENTROUTER_ACCOUNTS: '[{"email":"stale","password":"stale"}]' });
+  assert.equal(result.calls.length, 3);
+  assert.equal(JSON.parse(result.calls[0].body).username, 'new-user');
+});
+
+for (const fields of [
+  { AGENTROUTER_USERNAME_1: 'first', AGENTROUTER_PASSWORD_1: 'ok', AGENTROUTER_USERNAME_3: 'incomplete' },
+  { AGENTROUTER_PASSWORD_3: 'orphan-password' },
+  { AGENTROUTER_USERNAME_3: '   ', AGENTROUTER_PASSWORD_3: 'secret' },
+]) {
+  test('incomplete form slot aborts all accounts before HTTP: ' + Object.keys(fields).join(', '), async () => {
+    const result = await loon({ ...fields, AGENTROUTER_ACCOUNT: 'legacy#pass' });
+    assert.equal(result.calls.length, 0);
+    assert.match(result.notification.body, /账号 3.*同时填写/);
+    assert.ok(!result.notification.body.includes('orphan-password'));
+  });
+}
 
 test('explicit single account overrides persistent multi-account settings', async () => {
   const result = await loon(account, responder(), { AGENTROUTER_ACCOUNTS: '[{"email":"stale","password":"old"}]' });
@@ -252,4 +310,25 @@ test('Egern native script needs no global HTTP, timer or done APIs', async () =>
   await vm.runInNewContext(entry + '\negernEntry(ctx);', context);
   assert.equal(notifications.length, 1);
   assert.match(notifications[0].title, /签到成功/);
+});
+
+test('Egern ctx.env supports the same separate multi-account form', async () => {
+  const calls = [], notifications = [];
+  const respond = responder({ timestamp: Math.floor(Date.now() / 1000) - 10 });
+  await runEgern({
+    env: {
+      AGENTROUTER_USERNAME_1: 'first', AGENTROUTER_PASSWORD_1: ' #"\\first ',
+      AGENTROUTER_USERNAME_4: 'fourth', AGENTROUTER_PASSWORD_4: 'fourth-pass',
+    },
+    storage: { get: () => null },
+    notify: (n) => notifications.push(n),
+    http: Object.fromEntries(['get', 'post'].map((method) => [method, async (url, options) => {
+      calls.push({ method, url, ...options });
+      const response = respond({ url, ...options });
+      return { status: response.status, headers: response.headers, text: async () => response.body };
+    }])),
+  });
+  assert.equal(calls.length, 6);
+  assert.equal(JSON.parse(calls[0].body).password, ' #"\\first ');
+  assert.match(notifications[0].title, /2 个账号/);
 });
