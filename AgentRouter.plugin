@@ -1,0 +1,21 @@
+#!name = AgentRouter 自动签到
+#!desc = 使用账号密码登录触发签到，查询额度并核验当天签到日志。无需 MITM；在插件参数中填写账号后运行。
+#!author = ddgksf2013, hexsen929
+#!homepage = https://github.com/hexsen929/script/blob/main/AgentRouter.md
+#!loon_version = 3.5.1(983)
+#!date = 2026-12-05
+#!tag = 签到, AgentRouter
+
+[Argument]
+AGENTROUTER_ACCOUNT = input,"",tag=单账号,desc=填写邮箱#密码；密码中的后续 # 原样保留
+AGENTROUTER_ACCOUNTS = input,"",tag=多账号 JSON,desc=可选；填写对象数组；格式见使用说明；填写后优先于单账号
+AGENTROUTER_BASE_URL = input,"https://agentrouter.org",tag=站点地址,desc=HTTPS 根地址
+AGENTROUTER_POLICY = input,"",tag=请求策略,desc=可选；节点或策略组名称；留空按当前分流规则
+AGENTROUTER_TIMEOUT = input,20,type=number,tag=单次请求超时,desc=单位秒；最大 60 秒
+AGENTROUTER_VERIFY_LOG = switch,true,tag=核验签到日志,desc=建议开启；没有当天签到记录会提示待确认
+CRON = input,"0 9 * * *",tag=执行时间,desc=默认每天本地时间 09:00
+TASK_ENABLED = switch,true,tag=定时签到,desc=关闭后仍可在脚本列表手动执行
+
+[Script]
+cron ${CRON} then script("https://raw.githubusercontent.com/hexsen929/script/main/agentrouter_checkin.js", {${AGENTROUTER_ACCOUNT}, ${AGENTROUTER_ACCOUNTS}, ${AGENTROUTER_BASE_URL}, ${AGENTROUTER_POLICY}, ${AGENTROUTER_TIMEOUT}, ${AGENTROUTER_VERIFY_LOG}}) with enable=${TASK_ENABLED}, timeout=600, tag="AgentRouter 自动签到"
+generic then script("https://raw.githubusercontent.com/hexsen929/script/main/agentrouter_checkin.js", {${AGENTROUTER_ACCOUNT}, ${AGENTROUTER_ACCOUNTS}, ${AGENTROUTER_BASE_URL}, ${AGENTROUTER_POLICY}, ${AGENTROUTER_TIMEOUT}, ${AGENTROUTER_VERIFY_LOG}}) with timeout=600, tag="AgentRouter 手动签到"

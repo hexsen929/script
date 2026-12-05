@@ -1,0 +1,43 @@
+name: AgentRouter 自动签到
+description: 登录触发签到，查询额度并核验当天签到日志；在模块设置中填写账号，无需 MITM。
+author: ddgksf2013, hexsen929
+homepage: https://github.com/hexsen929/script
+manual: https://github.com/hexsen929/script/blob/main/AgentRouter.md
+
+compat_arguments:
+  CRON: '0 9 * * *'
+compat_arguments_desc: 'CRON：执行时间，默认每天本地时间 09:00。'
+
+env_schema:
+  AGENTROUTER_ACCOUNT:
+    name: 单账号
+    description: '填写邮箱#密码；密码中的后续 # 原样保留。'
+  AGENTROUTER_ACCOUNTS:
+    name: 多账号 JSON
+    description: 可选；填写对象数组，格式见使用说明；填写后优先于单账号。
+  AGENTROUTER_BASE_URL:
+    name: 站点地址
+    description: HTTPS 根地址。
+    default_value: https://agentrouter.org
+  AGENTROUTER_POLICY:
+    name: 请求策略
+    description: 可选；节点或策略组名称；留空按当前分流规则。
+  AGENTROUTER_TIMEOUT:
+    name: 单次请求超时
+    description: 单位秒；最大 60 秒。
+    default_value: '20'
+  AGENTROUTER_VERIFY_LOG:
+    name: 核验签到日志
+    description: 建议开启；没有当天签到记录会提示待确认。
+    default_value: 'true'
+    options:
+      - 'true'
+      - 'false'
+
+scriptings:
+  - schedule:
+      name: AgentRouter 自动签到
+      cron: '{{{CRON}}}'
+      script_url: https://raw.githubusercontent.com/hexsen929/script/main/agentrouter_checkin.egern.js
+      timeout: 600
+      update_interval: 86400

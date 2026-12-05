@@ -1,0 +1,9 @@
+# Script
+
+| 功能 | 插件 / 模块 | 说明 |
+| --- | --- | --- |
+| AgentRouter 自动签到 · Loon | [导入插件](https://raw.githubusercontent.com/hexsen929/script/main/AgentRouter.plugin) | [安装与账号配置](AgentRouter.md) |
+| AgentRouter 自动签到 · Egern | [导入模块](https://raw.githubusercontent.com/hexsen929/script/main/AgentRouter.yaml) | [安装与账号配置](AgentRouter.md) |
+| PingMe & WeTalk 签到 | [PingMe签到.plugin](PingMe签到.plugin) | 原有脚本：[pingme.js](pingme.js)、[wetalk.js](wetalk.js) |
+
+AgentRouter 默认每天本地时间 09:00 执行。在插件 / 模块设置中填写账号后，先手动运行一次。支持多账号，无需 MITM。
