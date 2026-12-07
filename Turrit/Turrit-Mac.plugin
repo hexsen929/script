@@ -1,0 +1,14 @@
+#!name=Telegram 跳转 Turrit（Mac）
+#!desc=适用于 Mac 版 Turrit。须先将 tg:// 默认打开应用设为 Turrit，并开启 Loon MitM、安装和信任证书。
+#!homepage=https://github.com/hexsen929/script/tree/main/Turrit
+#!system=macOS
+
+# 基于 Squarelan 的 Surge 模块转换，保留原模块的 resolve 跳转逻辑。
+# Mac 版 Turrit 使用 tg://；若默认处理应用是 Telegram，链接仍会打开 Telegram。
+# 适用于 t.me/用户名；复杂邀请链接和消息链接沿用原模块的限制。
+
+[Rewrite]
+^https?:\/\/t\.me\/(.+)$ 302 tg://resolve?domain=$1
+
+[Mitm]
+hostname = t.me
