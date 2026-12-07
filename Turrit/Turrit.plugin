@@ -1,6 +1,6 @@
 #!name=Telegram 跳转 Turrit
 #!desc=将 t.me 外部链接重定向到 Turrit。需安装 Turrit，开启 Loon MitM 并安装、信任证书。
-#!homepage=https://github.com/Squarelan/Proxy-Configuration/blob/main/Surge/Turrit.sgmodule
+#!homepage=https://github.com/hexsen929/script/tree/main/Turrit
 
 # 基于 Squarelan 的 Surge 模块转换，保留原模块的 resolve 跳转逻辑。
 # 适用于 t.me/用户名；复杂邀请链接和消息链接沿用原模块的限制。
