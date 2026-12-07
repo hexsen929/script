@@ -1,12 +1,16 @@
 #!name=Telegram 跳转 Turrit
-#!desc=将 t.me 外部链接重定向到 Turrit。需安装 Turrit，开启 Loon MitM 并安装、信任证书。
+#!desc=通用版，默认使用 tg://，可切换 turrit:// 或 telegram://。需开启 MitM 并信任证书；tg/telegram 的默认打开应用须为 Turrit。
 #!homepage=https://github.com/hexsen929/script/tree/main/Turrit
 
 # 基于 Squarelan 的 Surge 模块转换，保留原模块的 resolve 跳转逻辑。
+# 协议按实际客户端选择，不按操作系统固定；turrit:// 是否可用取决于客户端注册。
 # 适用于 t.me/用户名；复杂邀请链接和消息链接沿用原模块的限制。
 
+[Argument]
+SCHEME = select,"tg","turrit","telegram",tag=跳转协议,desc=tg/telegram 交给系统默认应用；turrit 需客户端支持
+
 [Rewrite]
-^https?:\/\/t\.me\/(.+)$ 302 turrit://resolve?domain=$1
+request if ${url} ~= /^https?:\/\/t\.me\/(.+)$/ as link then redirect(302, "${SCHEME}://resolve?domain=${link.1}")
 
 [Mitm]
 hostname = t.me
