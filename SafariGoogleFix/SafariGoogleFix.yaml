@@ -1,0 +1,12 @@
+name: Safari Google Fix
+description: Transparently rewrite Google China search requests to Google.com.
+homepage: https://github.com/hexsen929/script/tree/main/SafariGoogleFix
+
+url_rewrites:
+  - match: "^https://(www\\.)?google\\.cn/search(.*)$"
+    location: "https://www.google.com/search$2"
+
+mitm:
+  hostnames:
+    - www.google.cn
+    - google.cn

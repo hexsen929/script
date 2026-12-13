@@ -1,0 +1,9 @@
+#!name=Safari Google Fix
+#!desc=将 Google 中国域名的搜索请求转发到 Google.com
+#!homepage=https://github.com/hexsen929/script/tree/main/SafariGoogleFix
+
+[Rewrite]
+request if ${url} ~= /^https:\/\/(?:www\.)?google\.cn\/search(.*)$/ as search then url.replace("https://www.google.com/search${search.1}")
+
+[Mitm]
+hostname = www.google.cn,google.cn
