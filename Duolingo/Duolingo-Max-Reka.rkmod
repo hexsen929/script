@@ -1,0 +1,243 @@
+schema-version: 1
+kind: module
+
+meta:
+  id: duolingo-max-enhanced-reka
+  name: Duolingo Max 解锁增强版（Reka）
+  description: Duolingo iOS 版解锁 Max 会员，支持经验加倍、限时挑战时长和直接通关
+  version: "1.0.0"
+  author: Takagivegeta（原作者）
+  homepage: https://github.com/TAKAGIVEGETA/MyScripts/tree/main/lingoDuo
+  icon: https://github.com/TAKAGIVEGETA/MyScripts/blob/main/lingoDuo/lingoDuo.png?raw=true
+  tags:
+    - Duolingo
+    - Reka
+
+arguments:
+  xp_boost:
+    type: bool
+    default: false
+    label: 经验加倍
+    description: 开启后练习将获得加倍经验
+  multiplier:
+    type: select
+    default: "2"
+    options:
+      - "2"
+      - "3"
+    label: 选择经验倍数
+    description: 经验倍数
+  timer_switch:
+    type: bool
+    default: false
+    label: 限时挑战时间增强
+    description: 开启后可在限时挑战中自定义时长
+  timer_mins:
+    type: number
+    default: 60
+    min: 1
+    max: 3600
+    label: 自定义挑战时长（分钟）
+    description: 挑战时长
+  unlock_all:
+    type: bool
+    default: false
+    label: 解锁所有关卡
+    description: 开启后将解锁当前课程的所有关卡
+  instant_clear:
+    type: bool
+    default: false
+    label: 直接通关
+    description: 开启后进入关卡直接通关
+
+mitm:
+  hostnames:
+    - ios-api-*.duolingo.com
+    - ios-api-*.duolingo.cn
+    - api*.duolingo.com
+    - api*.duolingo.cn
+    - stories.duolingo.com
+    - stories.duolingo.cn
+
+scripts:
+  - id: unlock-max
+    name: 解锁Max
+    on: http-response
+    api: reka/1
+    match:
+      host: ^(?:ios-api-[a-z0-9-]+|api\d+)\.duolingo\.(?:cn|com)$
+      path: ^/2023-05-23/(?:batch|users/[^/?#]+)(?:[?#]|$)
+    body: json
+    code: |
+      export default function (ctx) {
+      try {
+          const obj = ctx.response.json;
+          const now = Math.floor(Date.now() / 1000);
+          const args = ctx.args || {};
+      
+          const applyGold = (userdata) => {
+              if (!userdata.shopItems) userdata.shopItems = [];
+              const hasGold = userdata.shopItems.some(item => item.id === 'gold_subscription');
+              if (!hasGold) {
+                  userdata.shopItems.push({
+                      id: 'gold_subscription',
+                      purchaseDate: now - 172800,
+                      purchasePrice: 0,
+                      subscriptionInfo: {
+                          expectedExpiration: now + 31536000,
+                          productId: "com.duolingo.DuolingoMobile.subscription.Gold.TwelveMonth.24Q2Max.168",
+                          renewer: 'APPLE',
+                          renewing: true,
+                          tier: 'twelve_month',
+                          type: 'gold'
+                      }
+                  });
+              }
+              userdata.subscriberLevel = 'GOLD';
+              if (!userdata.trackingProperties) userdata.trackingProperties = {};
+              [
+                  "has_item_immersive_subscription",
+                  "has_item_premium_subscription",
+                  "has_item_live_subscription",
+                  "has_item_gold_subscription",
+                  "has_item_max_subscription"
+              ].forEach(p => userdata.trackingProperties[p] = true);
+          };
+      
+          const applyXpBoost = (userdata) => {
+              if (!args.xp_boost) return;
+              const xpMultiplier = parseInt(args.multiplier);
+              if (!userdata.shopItems) userdata.shopItems = [];
+              let foundXpBoost = false;
+              for (let i = 0; i < userdata.shopItems.length; i++) {
+                  if (userdata.shopItems[i].id === 'xp_boost_stackable') {
+                      userdata.shopItems[i].purchaseDate = now;
+                      userdata.shopItems[i].expectedExpirationDate = now + 3600;
+                      userdata.shopItems[i].xpBoostMultiplier = xpMultiplier;
+                      foundXpBoost = true;
+                      break;
+                  }
+              }
+              if (!foundXpBoost) {
+                  userdata.shopItems.push({
+                      id: 'xp_boost_stackable',
+                      purchaseDate: now,
+                      expectedExpirationDate: now + 3600,
+                      purchasePrice: 0,
+                      xpBoostMultiplier: xpMultiplier
+                  });
+              }
+          };
+      
+          const applyUnlockAll = (userdata) => {
+              if (!args.unlock_all) return;
+              if (userdata.currentCourse && Array.isArray(userdata.currentCourse.pathSectioned)) {
+                  userdata.currentCourse.pathSectioned.forEach(section => {
+                      if (Array.isArray(section.units)) {
+                          section.units.forEach(unit => {
+                              if (Array.isArray(unit.levels)) {
+                                  unit.levels.forEach(level => {
+                                      if (level.state === 'locked') level.state = 'active';
+                                  });
+                              }
+                          });
+                      }
+                  });
+              }
+          };
+      
+          const applyAll = (userdata) => {
+              applyGold(userdata);
+              applyXpBoost(userdata);
+              applyUnlockAll(userdata);
+          };
+      
+          if (obj.responses && obj.responses.length >= 2) {
+              if (obj.responses[0].headers && 'etag' in obj.responses[0].headers) {
+                  return reka.pass();
+              } else {
+                  const b0 = obj.responses[0].body;
+                  if (typeof b0 === 'string') {
+                      const userdata = JSON.parse(b0);
+                      applyAll(userdata);
+                      obj.responses[0].body = JSON.stringify(userdata);
+                  } else {
+                      applyAll(b0);
+                      obj.responses[0].body = b0;
+                  }
+                  return { json: obj };
+              }
+          } else if (obj && typeof obj === 'object' &&
+                     (obj.shopItems !== undefined || obj.subscriberLevel !== undefined ||
+                      (obj.id && obj.trackingProperties))) {
+              applyAll(obj);
+              return { json: obj };
+          } else {
+              return reka.pass();
+          }
+      } catch (e) {
+          return reka.pass();
+      }
+      
+      }
+  - id: timer-modifier
+    name: 限时挑战时长修改
+    on: http-response
+    api: reka/1
+    match:
+      host: ^(?:ios-api-[a-z0-9-]+|api\d+)\.duolingo\.(?:cn|com)$
+      path: ^/.*/live-ops-challenges
+    body: json
+    code: |
+      export default function (ctx) {
+      try {
+          const obj = ctx.response.json;
+          const args = ctx.args || {};
+          if (args.timer_switch === false || args.timer_switch === 'false') return reka.pass();
+          let seconds = parseInt(args.timer_mins, 10) * 60;
+          if (!isNaN(seconds) && seconds > 0 && obj.liveOpsChallenges)
+              obj.liveOpsChallenges.forEach(challenge => {
+                  if (challenge.initialTime) challenge.initialTime = seconds;
+                  if (challenge.initialLevelTimes) challenge.initialLevelTimes = challenge.initialLevelTimes.map(() => seconds);
+                  if (challenge.initialSessionTimes) challenge.initialSessionTimes = challenge.initialSessionTimes.map(() => seconds);
+              });
+          return { json: obj };
+      } catch (e) {
+          return reka.pass();
+      }
+      
+      }
+  - id: instant-clear
+    name: 直接通关（部分关卡）
+    on: http-response
+    api: reka/1
+    match:
+      host: ^(?:ios-api-[a-z0-9-]+|api\d+|stories)\.duolingo\.(?:cn|com)$
+      path: ^/(?:.*\/sessions|api2/stories)
+    body: json
+    code: |
+      export default function (ctx) {
+      try {
+        const obj = ctx.response.json;
+        const args = ctx.args || {};
+        if (args.instant_clear === false || args.instant_clear === 'false') return reka.pass();
+        const type = obj.type;
+        const skipTypes = ["SIDE_QUEST_RAMP_UP_PRACTICE", "MATCH_PRACTICE"];
+        if (type && !skipTypes.includes(type)) {
+          const pools = [
+              'challenges',
+              'adaptiveChallenges',
+              'adaptiveInterleavedChallenges',
+              'mistakesReplacementChallenges'
+          ];
+          pools.forEach(pool => {
+              if (obj[pool] && obj[pool].length > 0) obj[pool] = [];
+          });
+        }
+        if (obj.elements && obj.elements.length > 0) obj.elements = [];
+        return { json: obj };
+      } catch (e) {
+        return reka.pass();
+      }
+      
+      }
