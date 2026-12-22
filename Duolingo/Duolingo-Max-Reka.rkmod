@@ -65,8 +65,7 @@ scripts:
     on: http-response
     api: reka/1
     match:
-      host: ^(?:ios-api-[a-z0-9-]+|api\d+)\.duolingo\.(?:cn|com)$
-      path: ^/2023-05-23/(?:batch|users/[^/?#]+)(?:[?#]|$)
+      url: ^https?://(?:ios-api-[a-z0-9-]+|api\d+)\.duolingo\.(?:cn|com)/2023-05-23/(?:batch|users/[^/?#]+)(?:[?#]|$)
     body: json
     code: |
       export default function (ctx) {
@@ -185,8 +184,7 @@ scripts:
     on: http-response
     api: reka/1
     match:
-      host: ^(?:ios-api-[a-z0-9-]+|api\d+)\.duolingo\.(?:cn|com)$
-      path: ^/.*/live-ops-challenges
+      url: ^https?://(?:ios-api-[a-z0-9-]+|api\d+)\.duolingo\.(?:cn|com)/.*/live-ops-challenges
     body: json
     code: |
       export default function (ctx) {
@@ -212,8 +210,7 @@ scripts:
     on: http-response
     api: reka/1
     match:
-      host: ^(?:ios-api-[a-z0-9-]+|api\d+|stories)\.duolingo\.(?:cn|com)$
-      path: ^/(?:.*\/sessions|api2/stories)
+      url: ^https?://(?:ios-api-[a-z0-9-]+|api\d+|stories)\.duolingo\.(?:cn|com)/(?:.*\/sessions|api2/stories)
     body: json
     code: |
       export default function (ctx) {
