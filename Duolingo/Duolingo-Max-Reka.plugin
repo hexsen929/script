@@ -1,14 +1,16 @@
 #!name = Duolingo Max 解锁增强版（Reka 兼容）
-#!desc = Duolingo iOS 版解锁 Max，修复 Reka 对默认关闭脚本的导入问题，保留功能开关
-#!author = Takagivegeta（原作者）
-#!homepage = https://github.com/TAKAGIVEGETA/MyScripts/tree/main/lingoDuo
+#!desc = 3 个标准 HTTP 响应脚本，支持 Reka / Loon。限时挑战与直接通关由脚本内部开关控制，默认关闭。
+#!author = Takagivegeta
+#!homepage = https://github.com/hexsen929/script/tree/main/Duolingo
 #!icon = https://github.com/TAKAGIVEGETA/MyScripts/blob/main/lingoDuo/lingoDuo.png?raw=true
 #!tag = Duolingo, Reka
-#!date = 2026-12-08
+#!version = 1.0.1
 
 # 原作者地址：https://github.com/TAKAGIVEGETA/MyScripts/tree/main/lingoDuo
-# Reka 适配与托管：https://github.com/hexsen929/script/tree/main/Duolingo
-# 开关判断已移入脚本，避免 Reka 因 enable=false 将脚本标记为 disabled。
+# 原插件：https://github.com/TAKAGIVEGETA/MyScripts/blob/main/lingoDuo/lingoDuo-enchanced.plugin
+# 兼容维护与脚本托管：https://github.com/hexsen929/script/tree/main/Duolingo
+# 使用经典 http-response 声明，让三个条目均被识别为 HTTP 响应脚本。
+# 功能开关在脚本内部判断，关闭时原样放行，脚本条目本身保持加载。
 
 [Argument]
 xp_boost = switch, false, tag = 经验加倍, desc = 开启后练习将获得加倍经验
@@ -19,9 +21,9 @@ unlock_all = switch, false, tag = 解锁所有关卡, desc = 开启后将解锁�
 instant_clear = switch, false, tag = 直接通关, desc = 开启后进入关卡直接通关
 
 [Script]
-response if ${url} ~= /^https?:\/\/(ios-api-[a-z0-9-]+|api\d+)\.duolingo\.c(n|om)\/2023-05-23\/(batch|users\/[^\/?#]+)(?:[?#]|$)/i then script("https://raw.githubusercontent.com/hexsen929/script/main/Duolingo/lingoDuo-xaM-enhanced.js", {${xp_boost}, ${multiplier}, ${unlock_all}}) with tag="解锁Max", timeout=120, requires_body=true
-response if ${url} ~= /^https?:\/\/(?:ios-api-[a-z0-9-]+|api\d+)\.duolingo\.c(?:n|om)\/.*\/live-ops-challenges/i then script("https://raw.githubusercontent.com/hexsen929/script/main/Duolingo/lingoDuo-time-modifier.js", {${timer_switch}, ${timer_mins}}) with tag="限时挑战时长修改", timeout=120, requires_body=true
-response if ${url} ~= /^https?:\/\/(?:ios-api-[a-z0-9-]+|api\d+|stories)\.duolingo\.c(?:n|om)\/(?:.*\/sessions|api2\/stories)/i then script("https://raw.githubusercontent.com/hexsen929/script/main/Duolingo/lingoDuo-clear.js", {${instant_clear}}) with tag="直接通关(部分关卡)", timeout=120, requires_body=true
+http-response (?i)^https?:\/\/(ios-api-[a-z0-9-]+|api\d+)\.duolingo\.c(n|om)\/2023-05-23\/(batch|users\/[^\/?#]+)(?:[?#]|$) script-path=https://raw.githubusercontent.com/hexsen929/script/main/Duolingo/lingoDuo-xaM-enhanced.js?v=2, argument=[{xp_boost},{multiplier},{unlock_all}], tag=解锁Max, timeout=120, requires-body=true, enable=true
+http-response (?i)^https?:\/\/(?:ios-api-[a-z0-9-]+|api\d+)\.duolingo\.c(?:n|om)\/.*\/live-ops-challenges script-path=https://raw.githubusercontent.com/hexsen929/script/main/Duolingo/lingoDuo-time-modifier.js?v=2, argument=[{timer_switch},{timer_mins}], tag=限时挑战时长修改, timeout=120, requires-body=true, enable=true
+http-response (?i)^https?:\/\/(?:ios-api-[a-z0-9-]+|api\d+|stories)\.duolingo\.c(?:n|om)\/(?:.*\/sessions|api2\/stories) script-path=https://raw.githubusercontent.com/hexsen929/script/main/Duolingo/lingoDuo-clear.js?v=2, argument=[{instant_clear}], tag=直接通关(部分关卡), timeout=120, requires-body=true, enable=true
 
 [MITM]
 hostname = ios-api-*.duolingo.com, ios-api-*.duolingo.cn, api*.duolingo.com, api*.duolingo.cn, stories.duolingo.com, stories.duolingo.cn

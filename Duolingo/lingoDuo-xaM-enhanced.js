@@ -1,3 +1,6 @@
+// Original author: Takagivegeta
+// Original source: https://github.com/TAKAGIVEGETA/MyScripts/blob/main/lingoDuo/lingoDuo-xaM-enhanced.js
+// Compatibility maintenance: https://github.com/hexsen929/script/tree/main/Duolingo
 try {
     const obj = JSON.parse($response.body);
     const now = Math.floor(Date.now() / 1000);

@@ -5,13 +5,16 @@ meta:
   id: duolingo-max-enhanced-reka
   name: Duolingo Max 解锁增强版（Reka）
   description: Duolingo iOS 版解锁 Max 会员，支持经验加倍、限时挑战时长和直接通关
-  version: "1.0.0"
+  version: "1.0.1"
   author: Takagivegeta（原作者）
-  homepage: https://github.com/TAKAGIVEGETA/MyScripts/tree/main/lingoDuo
+  homepage: https://github.com/hexsen929/script/tree/main/Duolingo
   icon: https://github.com/TAKAGIVEGETA/MyScripts/blob/main/lingoDuo/lingoDuo.png?raw=true
   tags:
     - Duolingo
     - Reka
+
+# 原作者地址 https://github.com/TAKAGIVEGETA/MyScripts/tree/main/lingoDuo
+# 原插件 https://github.com/TAKAGIVEGETA/MyScripts/blob/main/lingoDuo/lingoDuo-enchanced.plugin
 
 arguments:
   xp_boost:
