@@ -2,7 +2,7 @@
 #!desc=将 Google 中国域名的搜索请求转发到 Google.com
 #!homepage=https://github.com/hexsen929/script/tree/main/SafariGoogleFix
 
-[Rewrite]
+[URL Rewrite]
 ^https://(?:www\.)?google\.cn/search(.*)$ https://www.google.com/search$1 302
 
 [MITM]
