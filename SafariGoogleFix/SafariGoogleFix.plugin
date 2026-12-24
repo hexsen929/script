@@ -3,7 +3,7 @@
 #!homepage=https://github.com/hexsen929/script/tree/main/SafariGoogleFix
 
 [Rewrite]
-request if ${url} ~= /^https:\/\/(?:www\.)?google\.cn\/search(.*)$/ as search then url.replace("https://www.google.com/search${search.1}")
+^https://(?:www\\.)?google\\.cn/search(.*)$ https://www.google.com/search$1 302
 
-[Mitm]
+[MITM]
 hostname = www.google.cn,google.cn
